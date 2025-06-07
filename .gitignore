@@ -1,0 +1,19 @@
+# Geçici sistem dosyaları
+__pycache__/
+*.pyc
+*.pyo
+
+# Sanal ortam
+venv/
+
+# Model dosyaları
+bert_model/
+*.h5
+
+# IDE ve VSCode dosyaları
+.vscode/
+.ipynb_checkpoints/
+
+# Veritabanı (kodu test ederken oluşan)
+veritabani.db
+
