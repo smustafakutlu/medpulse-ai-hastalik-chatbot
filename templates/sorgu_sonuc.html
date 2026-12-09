@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>MedPulse AI | Analiz Raporu</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2 family=Plus+Jakarta+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { background: linear-gradient(135deg, #f1f5f9 0%, #e2e8f0 100%); font-family: 'Plus Jakarta Sans', sans-serif; display: flex; align-items: center; justify-content: center; height: 100vh; }
+        .result-card { background: white; border-radius: 24px; box-shadow: 0 20px 25px -5px rgba(0,0,0,0.1); width: 100%; max-width: 500px; border: none; }
+    </style>
+</head>
+<body>
+    <div class="card result-card p-4 m-3">
+        <h4 class="text-primary fw-bold text-center mb-4">MedPulse AI Klinik Çıktısı</h4>
+        <div class="alert alert-secondary text-center fw-bold rounded-3">TAKİP NO: {{ vaka['takip_kodu'] }}</div>
+        
+        <div class="mb-3">
+            <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.65rem;">Hasta Semptom Beyanı</small>
+            <p class="mb-0">"{{ vaka['soru'] }}"</p>
+        </div>
+        
+        <div class="mb-4">
+            <small class="text-muted d-block text-uppercase fw-bold" style="font-size: 0.65rem;">Yapay Zeka Ön Sınıflandırması</small>
+            <span class="badge bg-primary fs-6 mt-1">{{ vaka['cevap'] }}</span>
+        </div>
+        
+        <hr>
+        
+        {% if vaka['durum'] == 'beklemede' %}
+            <div class="alert alert-warning border-0 rounded-3 text-center small">⏳ Klinik onay süreci bekliyor. Uzman doktor incelemesinin ardından kesin teshis burada güncellenecektir.</div>
+        {% else %}
+            <div class="p-3 bg-success bg-opacity-10 border border-success border-opacity-25 rounded-3">
+                <h6 class="fw-bold text-success mb-2">👨‍⚕️ Uzman Hekim Nihai Teşhisi</h6>
+                <p class="mb-1"><strong>Kesin Klinik Teşhis:</strong> {{ vaka['gercek_teshis'] }}</p>
+                <small class="text-muted"><strong>Klinik Uzman Notu:</strong> {{ vaka['doktor_notu'] if vaka['doktor_notu'] else 'Not girilmemiştir.' }}</small>
+            </div>
+        {% endif %}
+        
+        <a href="/" class="btn btn-outline-primary mt-4 rounded-pill fw-bold">Asistana Geri Dön</a>
+    </div>
+</body>
+</html>

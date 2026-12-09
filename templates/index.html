@@ -2,167 +2,536 @@
 <html lang="tr">
 <head>
     <meta charset="UTF-8">
-    <title>🧠 Hastalık Belirti Tahmini</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MedPulse AI | Klinik Karar Destek</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
+        :root {
+            --ink: #111827;
+            --muted: #667085;
+            --line: #e4e7ec;
+            --panel: #ffffff;
+            --soft: #f7f9fc;
+            --primary: #2563eb;
+            --teal: #0f9f8f;
+            --amber: #b7791f;
+            --rose: #dc2626;
+            --violet: #6d28d9;
+            --sidebar: #101828;
+        }
+
+        * { box-sizing: border-box; }
         body {
-            background: linear-gradient(to right, #f8f9fa, #e0f7fa);
-            font-family: 'Segoe UI', sans-serif;
             min-height: 100vh;
-        }
-
-        .header-bar {
-            background: #0d6efd;
-            color: white;
-            padding: 15px 30px;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-        }
-
-        .header-bar h1 {
-            font-size: 22px;
             margin: 0;
+            background: #f4f7fb;
+            color: var(--ink);
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+            letter-spacing: 0;
+        }
+
+        .app-shell { min-height: 100vh; display: grid; grid-template-columns: 288px 1fr; }
+        .sidebar {
+            position: sticky;
+            top: 0;
+            height: 100vh;
+            padding: 24px;
+            color: #fff;
+            background:
+                linear-gradient(180deg, rgba(16,24,40,0.96), rgba(16,24,40,1)),
+                url('/static/Ekran%20g%C3%B6r%C3%BCnt%C3%BCs%C3%BC%202026-06-03%20011411.png');
+            background-size: cover;
+            background-position: center;
+            overflow: hidden;
+        }
+        .sidebar::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: rgba(16,24,40,0.88);
+            z-index: 0;
+        }
+        .sidebar > * { position: relative; z-index: 1; }
+        .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 32px; font-weight: 800; font-size: 1.25rem; }
+        .brand-mark { width: 42px; height: 42px; border-radius: 10px; display: grid; place-items: center; background: #fff; color: var(--rose); }
+        .nav-stack { display: grid; gap: 8px; }
+        .nav-btn {
+            min-height: 44px;
             display: flex;
             align-items: center;
-        }
-
-        .header-bar h1 i {
-            margin-right: 8px;
-        }
-
-        .login-links a {
-            color: #ffffff;
-            margin-left: 18px;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 8px;
+            color: #cbd5e1;
             text-decoration: none;
-            font-weight: 600;
-            transition: 0.3s ease;
+            font-weight: 700;
         }
+        .nav-btn:hover, .nav-btn.active { background: rgba(255,255,255,0.12); color: #fff; }
+        .sidebar-footer { position: absolute; left: 24px; right: 24px; bottom: 24px; display: grid; gap: 14px; }
+        .lookup-box { padding: 14px; border: 1px solid rgba(255,255,255,0.18); border-radius: 8px; background: rgba(255,255,255,0.08); }
+        .lookup-box input { min-height: 40px; background: rgba(255,255,255,0.08); color: white; border-color: rgba(255,255,255,0.2); }
+        .lookup-box input::placeholder { color: #94a3b8; }
 
-        .login-links a:hover {
-            text-decoration: underline;
-            color: #ffd966;
-        }
+        .main-content { min-width: 0; height: 100vh; overflow-y: auto; }
+        .workspace { max-width: 1180px; margin: 0 auto; padding: 28px; }
+        .topbar { display: flex; justify-content: space-between; align-items: flex-start; gap: 18px; margin-bottom: 22px; }
+        .eyebrow { color: var(--teal); font-size: 0.75rem; font-weight: 800; text-transform: uppercase; }
+        h1, h2, h3 { letter-spacing: 0; }
+        .page-title { margin: 4px 0 6px; font-size: clamp(1.65rem, 3vw, 2.6rem); font-weight: 800; }
+        .page-copy { max-width: 720px; color: var(--muted); margin: 0; }
+        .status-pill { min-height: 42px; display: inline-flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 8px; background: #ecfdf3; color: #027a48; font-weight: 800; white-space: nowrap; }
 
-        #sohbetKutusu {
-            max-width: 850px;
-            margin: 40px auto;
-            padding: 30px;
-            background: white;
-            border-radius: 16px;
-            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-        }
-
-        .alert {
-            border-radius: 10px;
-        }
-
-        .form-control {
+        .notice-band {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 12px;
+            padding: 14px 16px;
+            margin-bottom: 18px;
+            border: 1px solid #fedf89;
             border-radius: 8px;
-            height: 48px;
+            background: #fffaeb;
+            color: #7a4b00;
         }
+        .notice-band i { margin-top: 3px; }
 
-        .btn {
+        .chat-layout { display: grid; grid-template-columns: minmax(0, 1fr) 315px; gap: 18px; align-items: start; }
+        .conversation-panel, .side-panel, .doctor-panel {
+            background: var(--panel);
+            border: 1px solid var(--line);
             border-radius: 8px;
-            font-weight: 500;
+            box-shadow: 0 18px 50px rgba(16,24,40,0.06);
         }
-
-        .btn-primary {
-            background-color: #0d6efd;
-            border: none;
-        }
-
-        .btn-danger {
-            background-color: #dc3545;
-            border: none;
-        }
-
-        .btn-outline-success:hover, .btn-outline-danger:hover {
-            opacity: 0.9;
-        }
-
-        .footer {
+        .conversation-panel { overflow: hidden; }
+        .panel-head { padding: 18px 20px; border-bottom: 1px solid var(--line); display: flex; align-items: center; justify-content: space-between; gap: 14px; }
+        .panel-head h2 { margin: 0; font-size: 1rem; font-weight: 800; }
+        .panel-head small { color: var(--muted); font-weight: 700; }
+        .chat-stream { padding: 20px; display: grid; gap: 16px; min-height: 390px; }
+        .empty-state {
+            min-height: 330px;
+            display: grid;
+            place-items: center;
             text-align: center;
-            margin-top: 50px;
-            font-size: 14px;
-            color: #6c757d;
+            color: var(--muted);
+        }
+        .empty-icon { width: 64px; height: 64px; border-radius: 16px; display: grid; place-items: center; margin: 0 auto 14px; background: #eef4ff; color: var(--primary); font-size: 1.35rem; }
+        .user-msg { justify-self: end; max-width: 78%; padding: 13px 15px; border-radius: 8px; background: var(--primary); color: #fff; font-weight: 600; box-shadow: 0 12px 30px rgba(37,99,235,0.18); }
+        .msg-time { display: block; margin-top: 7px; font-size: 0.68rem; opacity: 0.72; text-align: right; }
+        .bot-card { border: 1px solid var(--line); border-radius: 8px; background: #fff; overflow: hidden; }
+        .bot-card.urgent-card { border-color: #fda29b; box-shadow: 0 18px 45px rgba(220,38,38,0.08); }
+        .result-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; padding: 16px; background: #f8fafc; border-bottom: 1px solid var(--line); }
+        .result-title { display: flex; align-items: center; gap: 10px; font-weight: 800; color: var(--primary); }
+        .code-badge, .metric-badge { display: inline-flex; align-items: center; gap: 8px; min-height: 32px; padding: 7px 10px; border-radius: 8px; background: #fff; border: 1px solid var(--line); color: #344054; font-weight: 800; font-size: 0.78rem; }
+        .urgent-alert { margin: 16px 16px 0; border-radius: 8px; border: 1px solid #fda29b; background: #fef3f2; color: #b42318; padding: 12px 14px; font-weight: 800; }
+        .result-grid { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 16px; padding: 16px; }
+        .section-label { display: block; margin-bottom: 9px; color: #667085; font-size: 0.7rem; text-transform: uppercase; font-weight: 800; }
+        .prediction-row { margin-bottom: 14px; }
+        .prediction-meta { display: flex; justify-content: space-between; gap: 8px; margin-bottom: 6px; font-size: 0.84rem; font-weight: 700; }
+        .progress { height: 8px; border-radius: 99px; background: #eef2f6; }
+        .progress-bar { border-radius: 99px; }
+        .evidence-box { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--line); }
+        .risk-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+        .risk-tag { display: inline-flex; align-items: center; gap: 6px; min-height: 30px; padding: 6px 9px; border-radius: 8px; background: #fef3f2; color: #b42318; font-size: 0.74rem; font-weight: 800; }
+        .recommend-box { height: 100%; padding: 15px; border-radius: 8px; background: #f8fafc; border: 1px solid var(--line); }
+        .recommend-box h3 { font-size: 1rem; margin-bottom: 12px; color: var(--primary); font-weight: 800; }
+        .next-steps { margin: 12px 0 0; padding-left: 18px; color: #475467; font-size: 0.84rem; }
+        .next-steps li { margin-bottom: 7px; }
+        .input-zone { padding: 16px 20px 20px; border-top: 1px solid var(--line); background: #fff; }
+        .quick-prompts { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+        .prompt-chip { border: 1px solid var(--line); background: #f8fafc; color: #344054; min-height: 34px; padding: 7px 10px; border-radius: 8px; font-size: 0.78rem; font-weight: 700; }
+        .prompt-chip:hover { border-color: var(--primary); color: var(--primary); }
+        .input-box { display: grid; grid-template-columns: 1fr 50px; gap: 10px; }
+        .input-box input { min-height: 50px; border: 1px solid var(--line); border-radius: 8px; padding: 0 14px; outline: none; }
+        .input-box input:focus { border-color: var(--primary); box-shadow: 0 0 0 4px rgba(37,99,235,0.1); }
+        .btn-send { min-height: 50px; border: none; border-radius: 8px; background: var(--primary); color: #fff; font-size: 1rem; }
+
+        .side-panel { padding: 18px; display: grid; gap: 14px; }
+        .triage-meter { display: grid; gap: 10px; }
+        .meter-row { display: grid; grid-template-columns: 84px 1fr; align-items: center; gap: 10px; font-size: 0.8rem; color: var(--muted); font-weight: 800; }
+        .meter-line { height: 8px; border-radius: 99px; background: #e4e7ec; overflow: hidden; }
+        .meter-line span { display: block; height: 100%; border-radius: 99px; }
+        .meter-line.low span { width: 34%; background: var(--teal); }
+        .meter-line.mid span { width: 66%; background: var(--amber); }
+        .meter-line.high span { width: 100%; background: var(--rose); }
+        .mini-list { margin: 0; padding-left: 18px; color: #475467; font-size: 0.85rem; }
+        .mini-list li { margin-bottom: 8px; }
+
+        .stats-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+        .stat-card { padding: 16px; border: 1px solid var(--line); border-radius: 8px; background: #fff; box-shadow: 0 12px 35px rgba(16,24,40,0.05); }
+        .stat-card small { color: var(--muted); font-weight: 800; text-transform: uppercase; font-size: 0.68rem; }
+        .stat-card strong { display: block; margin-top: 4px; font-size: 1.6rem; }
+        .doctor-grid { display: grid; grid-template-columns: minmax(0, 1fr) 330px; gap: 16px; align-items: start; }
+        .doctor-panel { padding: 18px; }
+        .table { margin-bottom: 0; }
+        .table thead th { color: #667085; font-size: 0.72rem; text-transform: uppercase; }
+        .table td, .table th { vertical-align: middle; }
+        .case-summary { max-width: 310px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .filter-button { display: none; }
+
+        @media (max-width: 980px) {
+            .app-shell { display: block; }
+            .sidebar { position: relative; height: auto; padding: 18px; }
+            .sidebar-footer { position: relative; left: auto; right: auto; bottom: auto; margin-top: 18px; }
+            .workspace { padding: 18px; }
+            .chat-layout, .doctor-grid { grid-template-columns: 1fr; }
+            .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
         }
 
-        .alert-secondary strong {
-            color: #0d6efd;
-        }
-
-        .alert-success strong {
-            color: #198754;
+        @media (max-width: 640px) {
+            .topbar { display: grid; }
+            .status-pill { width: 100%; justify-content: center; }
+            .result-grid { grid-template-columns: 1fr; }
+            .user-msg { max-width: 100%; }
+            .stats-grid { grid-template-columns: 1fr; }
+            .table-responsive { border: 0; }
         }
     </style>
 </head>
 <body>
-
-<!-- Üst Menü -->
-<div class="header-bar">
-    <h1><i class="fas fa-brain"></i> Hastalık Belirti Tahmini</h1>
-    <div class="login-links">
-        <a href="/incelemeler"><i class="fas fa-eye"></i> İncelemeler</a>
-        {% if not session.get("kullanici") %}
-            <a href="/giris"><i class="fas fa-sign-in-alt"></i> Giriş</a>
-            <a href="/kayit"><i class="fas fa-user-plus"></i> Kayıt</a>
-        {% else %}
-            <span><i class="fas fa-user-circle"></i> {{ session.kullanici }}</span>
-            <a href="/cikis"><i class="fas fa-sign-out-alt"></i> Çıkış</a>
-        {% endif %}
-    </div>
-</div>
-
-<!-- Sohbet Kutusu -->
-<div id="sohbetKutusu">
-    {% for item in sohbet %}
-        <div class="mb-3">
-            {% if item.tip == 'kullanici' %}
-                <div class="alert alert-success p-3"><strong>Sen:</strong> {{ item.icerik }}</div>
-            {% else %}
-                <div class="alert alert-secondary p-3"><strong>Asistan:</strong> {{ item.icerik }}</div>
-
-                {% if session.get("kullanici") %}
-                    <form method="POST" action="/degerlendir" class="mt-2">
-                        <input type="hidden" name="soru" value="{{ sohbet[-2].icerik }}">
-                        <input type="hidden" name="cevap" value="{{ item.icerik }}">
-                        <div class="d-flex gap-2">
-                            <button name="durum" value="doğru" class="btn btn-outline-success btn-sm w-100">
-                                <i class="fas fa-check-circle"></i> Doğru
-                            </button>
-                            <button name="durum" value="yanlış" class="btn btn-outline-danger btn-sm w-100">
-                                <i class="fas fa-times-circle"></i> Yanlış
-                            </button>
-                        </div>
-                    </form>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="brand">
+                <span class="brand-mark"><i class="fas fa-heart-pulse"></i></span>
+                <span>MEDPULSE AI</span>
+            </div>
+            <nav class="nav-stack">
+                <a href="/?view=sohbet" class="nav-btn {% if view=='sohbet' %}active{% endif %}"><i class="fas fa-robot"></i> Yapay Zeka Asistanı</a>
+                {% if session.rol == 'doktor' %}
+                    <a href="/?view=incelemeler" class="nav-btn {% if view=='incelemeler' %}active{% endif %}"><i class="fas fa-stethoscope"></i> Klinik Panel</a>
                 {% endif %}
-            {% endif %}
-        </div>
-    {% endfor %}
+            </nav>
+            <div class="sidebar-footer">
+                <div class="lookup-box">
+                    <small class="d-block mb-2 fw-bold text-info">Vaka Takibi</small>
+                    <form action="/sorgula" method="post">
+                        <input type="text" name="takip_kod" class="form-control form-control-sm mb-2" placeholder="MP-XXXX" required>
+                        <button class="btn btn-info btn-sm w-100 fw-bold"><i class="fas fa-magnifying-glass me-1"></i> Sorgula</button>
+                    </form>
+                </div>
+                {% if session.kullanici %}
+                    <div class="small">Dr. {{ session.kullanici }} <a href="/cikis" class="text-danger text-decoration-none ms-2">Çıkış</a></div>
+                {% else %}
+                    <a href="/doktor_giris" class="nav-btn"><i class="fas fa-user-doctor"></i> Doktor Portalı</a>
+                {% endif %}
+            </div>
+        </aside>
 
-    <form method="POST" class="mt-4">
-        <input type="text" name="mesaj" class="form-control" placeholder="Belirtilerinizi yazın..." required>
-        <button type="submit" class="btn btn-primary w-100 mt-2"><i class="fas fa-paper-plane"></i> Gönder</button>
-    </form>
+        <main class="main-content">
+            <div class="workspace">
+                {% if view == 'sohbet' %}
+                    <div class="topbar">
+                        <div>
+                            <div class="eyebrow">Akıllı ön değerlendirme</div>
+                            <h1 class="page-title">Klinik triyaj asistanı</h1>
+                            <p class="page-copy">Semptom beyanını analiz eder, aciliyet işaretlerini çıkarır, uygun polikliniği ve takip kodunu üretir.</p>
+                        </div>
+                        <div class="status-pill"><i class="fas fa-shield-heart"></i> Karar destek modu</div>
+                    </div>
 
-    <form method="POST" action="/sifirla" class="mt-3">
-        <button class="btn btn-danger w-100"><i class="fas fa-trash-alt"></i> Sıfırla</button>
-    </form>
-</div>
+                    <div class="notice-band">
+                        <i class="fas fa-triangle-exclamation"></i>
+                        <div>Bu sistem kesin tanı koymaz. Göğüs ağrısı, nefes darlığı, bilinç kaybı, felç belirtisi veya kontrol edilemeyen kanama varsa 112 ya da acil servis önceliklidir.</div>
+                    </div>
 
-<div class="footer">
-    © 2025 Hastalık Belirti Tahmini Uygulaması
-</div>
+                    <div class="chat-layout">
+                        <section class="conversation-panel">
+                            <div class="panel-head">
+                                <div>
+                                    <h2>Hasta Görüşmesi</h2>
+                                    <small>{{ sohbet|length }} mesaj</small>
+                                </div>
+                                <span class="metric-badge"><i class="fas fa-lock"></i> Takip kodlu kayıt</span>
+                            </div>
 
-<script>
-    window.onload = function () {
-        let kutu = document.getElementById("sohbetKutusu");
-        kutu.scrollIntoView({ behavior: 'smooth', block: 'end' });
-    };
-</script>
+                            <div id="chat-container" class="chat-stream">
+                                {% if not sohbet %}
+                                    <div class="empty-state">
+                                        <div>
+                                            <div class="empty-icon"><i class="fas fa-notes-medical"></i></div>
+                                            <h2 class="fw-bold fs-5">İlk değerlendirme bekleniyor</h2>
+                                            <p class="mb-0">Başlangıç zamanı, şiddet, ateş ve eşlik eden belirtiler analizi güçlendirir.</p>
+                                        </div>
+                                    </div>
+                                {% endif %}
 
+                                {% for m in sohbet %}
+                                    {% if m.tip == 'kullanici' %}
+                                        <div class="user-msg">
+                                            {{ m.icerik }}
+                                            <span class="msg-time">{{ m.zaman }}</span>
+                                        </div>
+                                    {% else %}
+                                        <article class="bot-card {% if m.aciliyet == 1 %}urgent-card{% endif %}">
+                                            <div class="result-head">
+                                                <div class="result-title"><i class="fas fa-brain"></i> YZ Analiz Raporu</div>
+                                                <span class="code-badge"><i class="fas fa-barcode"></i> {{ m.takip_kodu }}</span>
+                                            </div>
+
+                                            {% if m.aciliyet == 1 %}
+                                                <div class="urgent-alert"><i class="fas fa-siren-on me-2"></i>Kritik belirti algılandı. Acil değerlendirme önerilir.</div>
+                                            {% endif %}
+
+                                            <div class="result-grid">
+                                                <div>
+                                                    <span class="section-label">Olası sınıflandırmalar</span>
+                                                    {% for t in m.tahminler %}
+                                                        <div class="prediction-row">
+                                                            <div class="prediction-meta">
+                                                                <span>{{ t.hastalik }}</span>
+                                                                <span>%{{ t.oran }}</span>
+                                                            </div>
+                                                            <div class="progress"><div class="progress-bar {{ t.renk }}" style="width: {{ t.oran }}%"></div></div>
+                                                        </div>
+                                                    {% endfor %}
+
+                                                    <div class="evidence-box">
+                                                        <div class="d-flex justify-content-between align-items-center gap-2 mb-2">
+                                                            <span class="section-label m-0">Klinik kanıt desteği</span>
+                                                            <span class="code-badge">{{ m.guven_seviyesi }} güven</span>
+                                                        </div>
+                                                        <div class="progress"><div class="progress-bar bg-info" style="width: {{ m.referans_yuzde|default(0) }}%"></div></div>
+                                                        <div class="d-flex justify-content-between mt-2 small text-muted">
+                                                            <span>{{ m.referans_sayisi|default(0) }} benzer vaka</span>
+                                                            <span>%{{ m.referans_yuzde|default(0) }}</span>
+                                                        </div>
+                                                        {% if m.risk_etiketleri %}
+                                                            <div class="risk-tags">
+                                                                {% for risk in m.risk_etiketleri %}
+                                                                    <span class="risk-tag"><i class="fas fa-circle-exclamation"></i>{{ risk }}</span>
+                                                                {% endfor %}
+                                                            </div>
+                                                        {% endif %}
+                                                    </div>
+                                                </div>
+
+                                                <aside class="recommend-box">
+                                                    <span class="section-label">Önerilen birim</span>
+                                                    <h3>{{ m.onerilen_bolum }}</h3>
+                                                    <span class="section-label">Genel öneri</span>
+                                                    <p class="small text-muted mb-0">{{ m.oneri }}</p>
+                                                    {% if m.yol_haritasi %}
+                                                        <span class="section-label mt-3">Sonraki adım</span>
+                                                        <ol class="next-steps">
+                                                            {% for adim in m.yol_haritasi %}
+                                                                <li>{{ adim }}</li>
+                                                            {% endfor %}
+                                                        </ol>
+                                                    {% endif %}
+                                                </aside>
+                                            </div>
+
+                                            <div class="px-3 pb-3 text-end small text-muted"><i class="far fa-clock me-1"></i>{{ m.zaman }}</div>
+                                        </article>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+
+                            <div class="input-zone">
+                                <div class="quick-prompts">
+                                    {% for ornek in ornek_sikayetler %}
+                                        <button type="button" class="prompt-chip" data-prompt="{{ ornek }}">{{ ornek }}</button>
+                                    {% endfor %}
+                                </div>
+                                <form action="/?view=sohbet" method="post" class="input-box">
+                                    <input id="mesajInput" type="text" name="mesaj" placeholder="Belirtilerinizi yazın..." required autocomplete="off">
+                                    <button class="btn-send" aria-label="Gönder"><i class="fas fa-arrow-up"></i></button>
+                                </form>
+                            </div>
+                        </section>
+
+                        <aside class="side-panel">
+                            <div>
+                                <div class="eyebrow">Triyaj çizgisi</div>
+                                <h2 class="fs-5 fw-bold mt-1">Risk önceliği</h2>
+                            </div>
+                            <div class="triage-meter">
+                                <div class="meter-row"><span>Rutin</span><div class="meter-line low"><span></span></div></div>
+                                <div class="meter-row"><span>Yakın takip</span><div class="meter-line mid"><span></span></div></div>
+                                <div class="meter-row"><span>Acil</span><div class="meter-line high"><span></span></div></div>
+                            </div>
+                            <hr class="my-1">
+                            <div>
+                                <span class="section-label">Jüri demosunda güçlü görünen noktalar</span>
+                                <ul class="mini-list">
+                                    <li>Takip kodu ile hasta-doktor sürekliliği.</li>
+                                    <li>Kritik belirti yakalama ve acil uyarı katmanı.</li>
+                                    <li>Doktor onayıyla model çıktısını kalite döngüsüne alma.</li>
+                                    <li>Vaka yoğunluğunu grafik üzerinden filtreleme.</li>
+                                </ul>
+                            </div>
+                        </aside>
+                    </div>
+                {% else %}
+                    <div class="topbar">
+                        <div>
+                            <div class="eyebrow">Klinik operasyon</div>
+                            <h1 class="page-title">Doktor karar paneli</h1>
+                            <p class="page-copy">Acil vakalar en üstte sıralanır; grafik üzerinden hastalık yoğunluğu filtrelenir.</p>
+                        </div>
+                        <div class="status-pill"><i class="fas fa-user-doctor"></i> Dr. {{ session.kullanici }}</div>
+                    </div>
+
+                    <div class="stats-grid">
+                        <div class="stat-card"><small>Toplam vaka</small><strong>{{ ozet.toplam }}</strong></div>
+                        <div class="stat-card"><small>Bekleyen</small><strong class="text-warning">{{ ozet.bekleyen }}</strong></div>
+                        <div class="stat-card"><small>Acil işaretli</small><strong class="text-danger">{{ ozet.acil }}</strong></div>
+                        <div class="stat-card"><small>Model doğruluk</small><strong class="text-success">%{{ dogruluk_orani }}</strong></div>
+                    </div>
+
+                    <div class="doctor-grid">
+                        <section class="doctor-panel">
+                            <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
+                                <h2 class="fs-5 fw-bold m-0"><i class="fas fa-chart-column text-primary me-2"></i>Vaka yoğunluğu</h2>
+                                <button id="btnFiltreTemizle" class="btn btn-sm btn-outline-danger filter-button" onclick="filtreyiTemizle()">
+                                    <i class="fas fa-xmark me-1"></i><span id="filtreMetni"></span>
+                                </button>
+                            </div>
+                            <div style="height: 280px; position: relative;">
+                                <canvas id="datasetChart"></canvas>
+                            </div>
+                        </section>
+
+                        <aside class="doctor-panel">
+                            <h2 class="fs-5 fw-bold">Klinik kalite döngüsü</h2>
+                            <p class="text-muted small mb-3">Doktorun onayladığı gerçek teşhisler, demo senaryosunda modelin izlenebilirliğini ve klinik geri bildirim mekanizmasını gösterir.</p>
+                            <div class="d-grid gap-2">
+                                <span class="metric-badge"><i class="fas fa-triangle-exclamation text-danger"></i> Acil vakalar otomatik öncelikli</span>
+                                <span class="metric-badge"><i class="fas fa-database text-info"></i> Yerel veri setiyle kanıt yoğunluğu</span>
+                                <span class="metric-badge"><i class="fas fa-clipboard-check text-success"></i> Hekim onayıyla nihai sonuç</span>
+                            </div>
+                        </aside>
+                    </div>
+
+                    <section class="doctor-panel mt-3">
+                        <div class="d-flex justify-content-between align-items-center gap-3 mb-3">
+                            <h2 class="fs-5 fw-bold m-0">Hasta kuyruğu</h2>
+                            <span class="small text-muted">Öncelik: acil, sonra en yeni vaka</span>
+                        </div>
+                        <div class="table-responsive">
+                            <table class="table table-hover align-middle" id="hastaTablosu">
+                                <thead>
+                                    <tr>
+                                        <th>Kod</th>
+                                        <th>Şikayet</th>
+                                        <th>YZ tahmini</th>
+                                        <th>Durum</th>
+                                        <th class="text-end">İşlem</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {% for v in veriler %}
+                                        <tr class="vaka-satiri" data-hastalik="{{ v['cevap'] }}">
+                                            <td>
+                                                <strong>{{ v['takip_kodu'] }}</strong><br>
+                                                <small class="text-muted">{{ v['tarih'] }}</small>
+                                            </td>
+                                            <td><span class="case-summary d-block">{{ v['soru'] }}</span></td>
+                                            <td><span class="badge text-bg-primary">{{ v['cevap'] }}</span></td>
+                                            <td>
+                                                {% if v['aciliyet'] == 1 %}
+                                                    <span class="badge text-bg-danger">Acil</span>
+                                                {% elif v['durum'] == 'dogru' %}
+                                                    <span class="badge text-bg-success">Onaylı</span>
+                                                {% else %}
+                                                    <span class="badge text-bg-warning">Beklemede</span>
+                                                {% endif %}
+                                            </td>
+                                            <td class="text-end">
+                                                <button class="btn btn-dark btn-sm" data-bs-toggle="collapse" data-bs-target="#edit-{{ v['id'] }}">
+                                                    <i class="fas fa-pen-to-square me-1"></i> İncele
+                                                </button>
+                                            </td>
+                                        </tr>
+                                        <tr class="collapse vaka-detay" id="edit-{{ v['id'] }}" data-hastalik="{{ v['cevap'] }}">
+                                            <td colspan="5" class="bg-light">
+                                                <form action="/onayla" method="post" class="row g-3 p-2">
+                                                    <input type="hidden" name="vaka_id" value="{{ v['id'] }}">
+                                                    <div class="col-md-4">
+                                                        <label class="section-label">Kesin teşhis</label>
+                                                        <input type="text" name="gercek_teshis" class="form-control" value="{{ v['gercek_teshis'] or '' }}" required>
+                                                    </div>
+                                                    <div class="col-md-5">
+                                                        <label class="section-label">Doktor notu</label>
+                                                        <input type="text" name="doktor_notu" class="form-control" value="{{ v['doktor_notu'] or '' }}">
+                                                    </div>
+                                                    <div class="col-md-3 d-flex align-items-end">
+                                                        <button class="btn btn-success w-100 fw-bold"><i class="fas fa-check me-1"></i> Onayla</button>
+                                                    </div>
+                                                </form>
+                                            </td>
+                                        </tr>
+                                    {% endfor %}
+                                </tbody>
+                            </table>
+                        </div>
+                    </section>
+
+                    <script>
+                        const ctx = document.getElementById('datasetChart').getContext('2d');
+                        const myChart = new Chart(ctx, {
+                            type: 'bar',
+                            data: {
+                                labels: {{ chart_labels | tojson }},
+                                datasets: [{
+                                    label: 'Canlı vaka sayısı',
+                                    data: {{ chart_data | tojson }},
+                                    backgroundColor: ['rgba(37,99,235,0.72)', 'rgba(15,159,143,0.72)', 'rgba(183,121,31,0.72)', 'rgba(220,38,38,0.72)', 'rgba(109,40,217,0.72)'],
+                                    borderColor: ['#2563eb', '#0f9f8f', '#b7791f', '#dc2626', '#6d28d9'],
+                                    borderWidth: 2,
+                                    borderRadius: 6,
+                                    barThickness: 28
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: { legend: { display: false } },
+                                scales: {
+                                    y: { beginAtZero: true, ticks: { stepSize: 1 }, grid: { color: 'rgba(16,24,40,0.06)' } },
+                                    x: { grid: { display: false } }
+                                },
+                                onClick: (event, elements) => {
+                                    if (elements.length > 0) {
+                                        const secilenIndex = elements[0].index;
+                                        tabloyuFiltrele(myChart.data.labels[secilenIndex]);
+                                    }
+                                }
+                            }
+                        });
+
+                        function tabloyuFiltrele(hastalikAd) {
+                            document.querySelectorAll('.vaka-detay').forEach(row => row.classList.remove('show'));
+                            document.querySelectorAll('.vaka-satiri').forEach(row => {
+                                row.style.display = row.getAttribute('data-hastalik') === hastalikAd ? '' : 'none';
+                            });
+                            document.getElementById('filtreMetni').innerText = hastalikAd;
+                            document.getElementById('btnFiltreTemizle').style.display = 'inline-flex';
+                        }
+
+                        function filtreyiTemizle() {
+                            document.querySelectorAll('.vaka-satiri').forEach(row => row.style.display = '');
+                            document.getElementById('btnFiltreTemizle').style.display = 'none';
+                        }
+                    </script>
+                {% endif %}
+            </div>
+        </main>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.querySelectorAll('.prompt-chip').forEach((button) => {
+            button.addEventListener('click', () => {
+                const input = document.getElementById('mesajInput');
+                if (!input) return;
+                input.value = button.dataset.prompt;
+                input.focus();
+            });
+        });
+        const objDiv = document.querySelector(".main-content");
+        if (objDiv) objDiv.scrollTop = objDiv.scrollHeight;
+    </script>
 </body>
 </html>

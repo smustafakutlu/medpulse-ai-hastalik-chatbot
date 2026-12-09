@@ -28,7 +28,7 @@ Bu proje, kullanıcıların belirttiği sağlık semptomlarına göre olası has
 
 1. Depoyu klonlayın:
     ```bash
-    git clone https://github.com/Ahmetbaran4/hastalik-chatbot.git
+    
     cd hastalik-chatbot
     ```
 
@@ -59,12 +59,12 @@ Bu proje, kullanıcıların belirttiği sağlık semptomlarına göre olası has
 
 ## Notlar
 
-- Model klasörü (`bert_model/`) `.gitignore` dosyasına dahil edilmiştir.
+- Model klasörü (`bert_model/`) `` dosyasına dahil edilmiştir.
 - Veritabanı dosyası (`veritabani.db`) da versiyon kontrolüne alınmamıştır.
 - Kullanıcı kayıt/giriş sistemi basit düzeyde uygulanmıştır. Üretim ortamı için şifre hashleme önerilir.
 
 ## Geliştirici
 
-Bu proje Ahmet Baran tarafından geliştirilmiştir.  
+.  
 Amacı, sağlık alanında yapay zeka tabanlı çözümler geliştirmek isteyen geliştiricilere yol göstermektir.
 
